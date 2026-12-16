@@ -1,16 +1,19 @@
-const { createClient } = require("redis");
 
-const redisClient = createClient({
-    url: process.env.REDIS_URL
-});
+const { Redis } = require("@upstash/redis");
 
-redisClient.on("error", (error) => {
-    console.error("Redis Error:", error);
+const redisClient = new Redis({
+    url: process.env.UPSTASH_REDIS_REST_URL,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN
 });
 
 const connectRedis = async () => {
-    await redisClient.connect();
-    console.log("Redis Connected Successfully");
+    try {
+        await redisClient.ping();
+        console.log("Upstash Redis Connected Successfully");
+    } catch (error) {
+        console.error("Upstash Redis Connection Failed:", error.message);
+        throw error;
+    }
 };
 
 module.exports = {

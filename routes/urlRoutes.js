@@ -1,6 +1,6 @@
+
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
-const {getDashboardStats} = require("../controllers/urlController");
 
 const router = express.Router();
 
@@ -8,7 +8,8 @@ const {
     createShortUrl,
     getUrlStats,
     getAllUrls,
-    deleteUrl
+    deleteUrl,
+    getDashboardStats
 } = require("../controllers/urlController");
 
 const createUrlLimiter = rateLimit({
@@ -32,6 +33,8 @@ router.get("/urls", getAllUrls);
 
 // Delete URL
 router.delete("/urls/:shortCode", deleteUrl);
+
+// Dashboard analytics
 router.get("/analytics", getDashboardStats);
 
 module.exports = router;

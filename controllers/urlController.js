@@ -107,7 +107,7 @@ const redirectUrl = async (req, res) => {
         const urlData = await Url.findOneAndUpdate(
             { shortCode },
             { $inc: { clicks: 1 } },
-            { new: true }
+            { returnDocument: "after" }
         );
 
         if (!urlData) {
@@ -122,9 +122,8 @@ const redirectUrl = async (req, res) => {
         await redisClient.set(
             cacheKey,
             originalUrl,
-            { EX: 3600 }
+            { ex: 3600 }
         );
-
         // 4. Redirect
         return res.redirect(302, originalUrl);
 
