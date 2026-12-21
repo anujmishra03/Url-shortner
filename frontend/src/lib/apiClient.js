@@ -2,9 +2,17 @@ import axios from 'axios'
 
 /**
  * Single source of truth for the backend location.
- * The value should include the `/api` suffix, e.g. https://example.com/api
+ * Accepts either an origin (https://example.com) or a full API URL
+ * (https://example.com/api) and guarantees the `/api` suffix exactly once.
  */
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api').replace(/\/+$/, '')
+function normalizeApiBaseUrl(value) {
+  const trimmed = String(value).trim().replace(/\/+$/, '')
+  return /\/api$/i.test(trimmed) ? trimmed : `${trimmed}/api`
+}
+
+export const API_BASE_URL = normalizeApiBaseUrl(
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000',
+)
 
 export class ApiError extends Error {
   constructor(message, { status, code } = {}) {
