@@ -2,7 +2,7 @@ const {redisClient} = require("../config/redis");
 const { nanoid } = require("nanoid");
 const Url = require("../models/Url");
 
-// 1. Create short URL
+// 1. Create short URL (idempotent for an existing original URL)
 const createShortUrl = async (req, res) => {
     try {
         const { url } = req.body;
@@ -32,6 +32,21 @@ const createShortUrl = async (req, res) => {
             });
         }
 
+        const originalUrl = parsedUrl.toString();
+
+        // Reuse an existing record instead of creating a duplicate entry
+        const existingUrl = await Url.findOne({ originalUrl });
+
+        if (existingUrl) {
+            return res.status(200).json({
+                message: "Existing short URL reused",
+                reused: true,
+                originalUrl: existingUrl.originalUrl,
+                shortCode: existingUrl.shortCode,
+                shortUrl: `${process.env.BASE_URL}/${existingUrl.shortCode}`
+            });
+        }
+
         // Generate unique short code
         let savedUrl;
 
@@ -40,14 +55,34 @@ const createShortUrl = async (req, res) => {
 
             try {
                 savedUrl = await Url.create({
-                    originalUrl: parsedUrl.toString(),
+                    originalUrl,
                     shortCode
                 });
 
                 break;
             } catch (error) {
-                // Retry only if short code already exists
                 if (error.code !== 11000) {
+                    throw error;
+                }
+
+                // Another request may have inserted the same original URL between
+                // the lookup and the insert. Fetch and return that record.
+                if (error.keyPattern?.originalUrl || error.keyValue?.originalUrl) {
+                    const racedUrl = await Url.findOne({ originalUrl });
+
+                    if (racedUrl) {
+                        return res.status(200).json({
+                            message: "Existing short URL reused",
+                            reused: true,
+                            originalUrl: racedUrl.originalUrl,
+                            shortCode: racedUrl.shortCode,
+                            shortUrl: `${process.env.BASE_URL}/${racedUrl.shortCode}`
+                        });
+                    }
+                }
+
+                // Only a short-code collision is safe to retry with a new code.
+                if (!error.keyPattern?.shortCode && !error.keyValue?.shortCode) {
                     throw error;
                 }
             }
@@ -59,14 +94,12 @@ const createShortUrl = async (req, res) => {
             });
         }
 
-        const shortUrl =
-            `${process.env.BASE_URL}/${savedUrl.shortCode}`;
-
         return res.status(201).json({
             message: "Short URL created successfully",
+            reused: false,
             originalUrl: savedUrl.originalUrl,
             shortCode: savedUrl.shortCode,
-            shortUrl
+            shortUrl: `${process.env.BASE_URL}/${savedUrl.shortCode}`
         });
 
     } catch (error) {
