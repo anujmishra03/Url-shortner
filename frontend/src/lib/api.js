@@ -1,4 +1,5 @@
 import http from './apiClient'
+import { getShortUrl } from './utils'
 
 /**
  * Thin service layer mirroring the existing Express routes.
@@ -9,7 +10,11 @@ export async function shortenUrl(url) {
   const { data } = await http.post('/shorten', { url })
   // `reused` is explicit so the UI can distinguish creation from reuse
   // without depending on the HTTP status code alone.
-  return { ...data, reused: Boolean(data.reused) }
+  return {
+    ...data,
+    reused: Boolean(data.reused),
+    shortUrl: getShortUrl(data.shortCode, data.shortUrl),
+  }
 }
 
 export async function getUrls({ page = 1, limit = 10 } = {}) {

@@ -90,6 +90,18 @@ export default function DashboardPage() {
 
       {data && (
         <>
+          {!loading && error && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+              <span>Refresh failed: {friendlyErrorMessage(error)}</span>
+              <button
+                type="button"
+                onClick={() => reload()}
+                className="font-semibold underline hover:text-rose-900"
+              >
+                Retry
+              </button>
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Total URLs"
@@ -116,7 +128,11 @@ export default function DashboardPage() {
               label="Most clicked"
               value={formatNumber(popular[0]?.clicks ?? 0)}
               icon={BarChart3}
-              hint={popular[0] ? `Top link /${popular[0].shortCode}` : 'No clicks recorded yet'}
+              hint={
+                popular[0]?.clicks > 0
+                  ? `Top link /${popular[0].shortCode}`
+                  : 'No clicks recorded yet'
+              }
               tone="slate"
             />
           </div>

@@ -19,8 +19,8 @@ The dev server runs at `http://localhost:5173` by default. That origin is alread
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | Yes | Backend origin, e.g. `https://url-shortner-de8t.onrender.com` or `http://localhost:3000`. The client appends `/api` automatically and avoids duplicating it if already present. Defaults to `http://localhost:3000` when unset. |
-| `VITE_SHORT_URL_BASE_URL` | No | Public host used to display/copy short links from the table. Defaults to the origin of `VITE_API_BASE_URL`. The create form always displays the `shortUrl` returned by the API. |
+| `VITE_API_BASE_URL` | Yes | Backend API base URL including `/api`, e.g. `https://url-shortner-de8t.onrender.com/api` or `http://localhost:3000/api`. The client avoids duplicating `/api` if already present and appends it if omitted. Defaults to `http://localhost:3000/api` when unset. |
+| `VITE_SHORT_URL_BASE_URL` | No | Public host used to display/copy short links from the table or when the create response lacks a valid `shortUrl`. Defaults to the origin of `VITE_API_BASE_URL`. |
 
 All API calls go through `src/lib/apiClient.js`, so the backend URL is defined in exactly one place.
 

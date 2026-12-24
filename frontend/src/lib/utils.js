@@ -88,11 +88,22 @@ export function normalizeUrlInput(raw) {
 }
 
 /**
- * The listing endpoint does not return `shortUrl`, so build it from the
- * configured public base. A `shortUrl` supplied by the API always wins.
+ * The listing and stats endpoints do not return `shortUrl`, and the create
+ * endpoint can emit an invalid value (e.g. `undefined/<code>`) if `BASE_URL`
+ * is unset on the backend. A valid HTTP(S) `shortUrl` from the API always wins.
  */
+function isValidHttpUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return false
+  try {
+    const parsed = new URL(value)
+    return ['http:', 'https:'].includes(parsed.protocol)
+  } catch {
+    return false
+  }
+}
+
 export function getShortUrl(shortCode, backendShortUrl) {
-  if (backendShortUrl) return backendShortUrl
+  if (isValidHttpUrl(backendShortUrl)) return backendShortUrl
   if (!shortCode) return ''
 
   const override = import.meta.env.VITE_SHORT_URL_BASE_URL
@@ -140,15 +151,23 @@ const safeApiMessages = new Set([
   'URL not found',
   'Short URL not found',
   'Too many URL creation requests. Try again in a minute.',
+  'Could not generate a unique short code',
 ])
 
 export function friendlyErrorMessage(error) {
   const raw = getErrorMessage(error)
   if (safeApiMessages.has(raw)) return raw
+  if (error?.code === 'ECONNABORTED') {
+    return 'The request timed out. The server may be starting up — please try again.'
+  }
+  if (error?.code === 'NETWORK_ERROR') {
+    return 'Unable to reach the server. Check that the backend is running and allows requests from this origin.'
+  }
   if (error?.status === 429) return 'Too many requests right now. Please wait a minute before trying again.'
   if (error?.status === 400) return 'Please check the URL and try again.'
   if (error?.status === 404) return 'That link could not be found.'
   if (error?.status === 503) return 'The service is temporarily unavailable. Please try again shortly.'
+  if (error?.status >= 500) return 'The server encountered an error. Please try again in a moment.'
   return "We couldn't complete that request. Please try again in a moment."
 }
 

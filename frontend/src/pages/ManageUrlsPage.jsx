@@ -30,8 +30,10 @@ export default function ManageUrlsPage() {
   const total = data?.totalUrls ?? 0
   const totalPages = data?.totalPages ?? 0
   const rows = data?.data ?? []
-  const start = total === 0 ? 0 : (page - 1) * limit + 1
-  const end = Math.min(page * limit, total)
+  const currentPage = data?.page ?? page
+  const currentLimit = data?.limit ?? limit
+  const start = total === 0 ? 0 : (currentPage - 1) * currentLimit + 1
+  const end = Math.min(currentPage * currentLimit, total)
 
   // Guard against an empty page after the last item was deleted.
   useEffect(() => {
@@ -102,6 +104,19 @@ export default function ManageUrlsPage() {
         {!data && loading && <TableSkeleton rows={limit > 10 ? 8 : 6} />}
 
         {!data && !loading && error && <ErrorState message={friendlyErrorMessage(error)} onRetry={() => reload()} />}
+
+        {data && !loading && error && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-5 py-3 text-xs text-rose-700">
+            <span>Refresh failed: {friendlyErrorMessage(error)}</span>
+            <button
+              type="button"
+              onClick={() => reload()}
+              className="font-semibold underline hover:text-rose-900"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {data && rows.length === 0 && (
           <EmptyState

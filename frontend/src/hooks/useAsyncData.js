@@ -8,24 +8,33 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export function useAsyncData(fetcher, deps = []) {
   const fetcherRef = useRef(fetcher)
   fetcherRef.current = fetcher
+  const requestIdRef = useRef(0)
 
   const [state, setState] = useState({ data: null, loading: true, error: null })
 
   const load = useCallback(async ({ silent = false } = {}) => {
+    const requestId = ++requestIdRef.current
     if (!silent) setState((prev) => ({ ...prev, loading: true, error: null }))
 
     try {
       const data = await fetcherRef.current()
-      setState({ data, loading: false, error: null })
+      if (requestId === requestIdRef.current) {
+        setState({ data, loading: false, error: null })
+      }
       return data
     } catch (error) {
-      setState((prev) => ({ ...prev, loading: false, error }))
+      if (requestId === requestIdRef.current) {
+        setState((prev) => ({ ...prev, loading: false, error }))
+      }
       return null
     }
   }, [])
 
   useEffect(() => {
     load()
+    return () => {
+      requestIdRef.current += 1
+    }
     // The caller controls refresh through `deps`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)

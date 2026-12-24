@@ -78,6 +78,18 @@ export default function AnalyticsPage() {
 
       {data && (
         <>
+          {!loading && error && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+              <span>Refresh failed: {friendlyErrorMessage(error)}</span>
+              <button
+                type="button"
+                onClick={() => reload()}
+                className="font-semibold underline hover:text-rose-900"
+              >
+                Retry
+              </button>
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Total clicks"
