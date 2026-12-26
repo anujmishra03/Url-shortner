@@ -1,0 +1,61 @@
+# URL Shortener - Docker Compose (use existing MongoDB Atlas / Upstash Redis)
+#
+# This file runs ONLY the frontend and backend containers.
+# It does NOT start local MongoDB or Redis containers.
+#
+# Usage (from WSL):
+#   1. Copy docker.env.example to docker.env and fill in your real values.
+#   2. Run:
+#      docker compose --env-file docker.env -f docker-compose.external.yml up -d --build
+#
+# Required variables (see docker.env.example):
+#   MONGO_URI, UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, BASE_URL, FRONTEND_URL
+#
+# See DOCKER.md for full instructions.
+
+name: url-shortener
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: url-shortener-backend
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      MONGO_URI: ${MONGO_URI:?Set MONGO_URI in docker.env (or your environment)}
+      BASE_URL: ${BASE_URL:?Set BASE_URL in docker.env (or your environment)}
+      FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in docker.env (or your environment)}
+      UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL:?Set UPSTASH_REDIS_REST_URL in docker.env (or your environment)}
+      UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:?Set UPSTASH_REDIS_REST_TOKEN in docker.env (or your environment)}
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1);process.exit(0)}).catch(()=>process.exit(1))"
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Baked into the Vite build (browser-visible URL).
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000/api}
+        VITE_SHORT_URL_BASE_URL: ${VITE_SHORT_URL_BASE_URL:-http://localhost:3000}
+    container_name: url-shortener-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy

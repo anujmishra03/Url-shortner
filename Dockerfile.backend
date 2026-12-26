@@ -1,0 +1,26 @@
+# Backend production image for the URL Shortener API
+FROM node:20-alpine AS base
+
+ENV NODE_ENV=production
+
+WORKDIR /app
+
+# Install production dependencies first for better layer caching
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+# Copy application source (see .dockerignore for exclusions)
+COPY . .
+
+# Run as the non-root node user provided by the official image
+RUN chown -R node:node /app
+USER node
+
+# Default backend port (overridable via PORT env var)
+EXPOSE 3000
+
+# Basic container-level health check (uses Node, no extra packages)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "const port=process.env.PORT||3000; fetch('http://127.0.0.1:'+port+'/').then(r=>{if(!r.ok) process.exit(1);}).catch(()=>process.exit(1));"
+
+CMD ["node", "server.js"]
